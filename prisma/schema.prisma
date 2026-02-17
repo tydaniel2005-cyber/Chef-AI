@@ -1,0 +1,150 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum ExperienceLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum GuidanceMode {
+  FULL
+  MINIMAL
+  CRITICAL
+}
+
+enum Tier {
+  FREE
+  PRO
+}
+
+model User {
+  id               String          @id @default(cuid())
+  email            String          @unique
+  passwordHash     String
+  username         String          @unique
+  experienceLevel  ExperienceLevel @default(BEGINNER)
+  dislikes         String          @default("")
+  allergies        String          @default("")
+  dietaryTags      String          @default("")
+  guidanceMode     GuidanceMode    @default(FULL)
+  tier             Tier            @default(FREE)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  savedRecipes     SavedRecipe[]
+  ratings          Rating[]
+  completedCooks   CompletedCook[]
+  sentFriendships  Friendship[]    @relation("requester")
+  recvFriendships  Friendship[]    @relation("recipient")
+  sharedDishes     SharedDish[]
+}
+
+model Recipe {
+  id           String          @id @default(cuid())
+  title        String
+  description  String
+  foodType     String
+  culture      String
+  dietaryTags  String          @default("")
+  cookTimeMin  Int
+  imageUrl     String
+  utensilsHint String
+  stageHint    String
+  createdAt    DateTime        @default(now())
+  ingredients  Ingredient[]
+  steps        RecipeStep[]
+  tools        RecipeTool[]
+  saves        SavedRecipe[]
+  ratings      Rating[]
+  completedBy  CompletedCook[]
+}
+
+model Ingredient {
+  id       String @id @default(cuid())
+  recipeId String
+  name     String
+  amount   String
+  recipe   Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+}
+
+model RecipeStep {
+  id               String  @id @default(cuid())
+  recipeId         String
+  order            Int
+  instruction      String
+  timerSeconds     Int?
+  sensoryCue       String
+  techniqueMedia   String
+  expectedLookMedia String
+  recipe           Recipe  @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+}
+
+model RecipeTool {
+  id       String @id @default(cuid())
+  recipeId String
+  name     String
+  imageUrl String
+  recipe   Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+}
+
+model SavedRecipe {
+  id        String   @id @default(cuid())
+  userId    String
+  recipeId  String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipe    Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, recipeId])
+}
+
+model Rating {
+  id        String   @id @default(cuid())
+  userId    String
+  recipeId  String
+  score     Int
+  note      String   @default("")
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipe    Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, recipeId])
+}
+
+model CompletedCook {
+  id         String   @id @default(cuid())
+  userId     String
+  recipeId   String
+  cookedAt   DateTime @default(now())
+  photoUrl   String?
+  notes      String   @default("")
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipe     Recipe   @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+}
+
+model Friendship {
+  id          String   @id @default(cuid())
+  requesterId String
+  recipientId String
+  createdAt   DateTime @default(now())
+  requester   User     @relation("requester", fields: [requesterId], references: [id], onDelete: Cascade)
+  recipient   User     @relation("recipient", fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@unique([requesterId, recipientId])
+}
+
+model SharedDish {
+  id          String   @id @default(cuid())
+  userId      String
+  recipeTitle String
+  imageUrl    String
+  caption     String   @default("")
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
